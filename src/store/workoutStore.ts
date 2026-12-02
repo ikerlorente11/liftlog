@@ -5,7 +5,7 @@ import { create } from 'zustand'
 import type { ExerciseEntry, ExerciseType, Routine, SetData, SetType, Workout } from '../types'
 import { uid } from '../lib/format'
 import { cancelTimerNotification, scheduleTimerNotification } from '../lib/notifications'
-import { isSetFilled } from '../lib/stats'
+import { isMaxSet, isSetFilled } from '../lib/stats'
 
 const KEY = 'liftlog.activeWorkout.v1'
 
@@ -108,6 +108,7 @@ function allSetsCompleted(a: ActiveWorkout | null): boolean {
 
 /** Tras una serie de calentamiento no aplica el descanso completo del ejercicio. */
 const WARMUP_REST_S = 60
+const REPS_TYPES: ExerciseType[] = ['weight_reps', 'weighted_bodyweight', 'assisted_bodyweight', 'bodyweight_reps', 'reps_only']
 
 function shallowEq(a: object, b: object): boolean {
   const ka = Object.keys(a) as (keyof typeof a)[]
@@ -261,6 +262,8 @@ export const useWorkout = create<WorkoutState>((set, get) => {
         const s = e?.sets.find((y) => y.id === setId)
         if (!e || !s) return
         if (s.completed) { s.completed = false; return }
+        // Serie MÁX sin reps apuntadas: no se da por hecha (sería un 0 falso).
+        if (isMaxSet(s) && REPS_TYPES.includes(type)) return
         if (!isSetFilled(s, type)) {
           // Si la serie está vacía se rellena con 0 para no perderla
           if (['weight_reps', 'weighted_bodyweight', 'assisted_bodyweight', 'bodyweight_reps', 'reps_only'].includes(type)) s.reps = s.reps ?? 0
@@ -284,6 +287,7 @@ export const useWorkout = create<WorkoutState>((set, get) => {
         for (const s of e.sets) {
           if (allDone) { s.completed = false; continue }
           if (s.completed) continue
+          if (isMaxSet(s) && REPS_TYPES.includes(type)) continue
           if (!isSetFilled(s, type)) {
             if (['weight_reps', 'weighted_bodyweight', 'assisted_bodyweight', 'bodyweight_reps', 'reps_only'].includes(type)) s.reps = s.reps ?? 0
           }

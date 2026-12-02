@@ -185,7 +185,7 @@ export const useData = create<DataState>((set, get) => ({
 
   saveWorkout: async (w) => {
     const previous = get().workouts.filter((x) => x.id !== w.id && x.startedAt < w.startedAt)
-    const prs = markPRs(w, previous, get().typeOf)
+    const prs = markPRs(w, previous, get().typeOf, (id) => get().exerciseMap.get(id)?.category === 'marker')
     await db.saveWorkout(w)
     // La lista de entrenos se actualiza un poco después: repintar el historial y
     // las estadísticas (montados debajo) tardaba más que el propio guardado y
@@ -196,7 +196,7 @@ export const useData = create<DataState>((set, get) => ({
   },
   updateWorkout: async (w) => {
     const previous = get().workouts.filter((x) => x.id !== w.id && x.startedAt < w.startedAt)
-    markPRs(w, previous, get().typeOf)
+    markPRs(w, previous, get().typeOf, (id) => get().exerciseMap.get(id)?.category === 'marker')
     await db.saveWorkout(w)
     set({ workouts: get().workouts.map((x) => (x.id === w.id ? w : x)).sort((a, b) => b.startedAt - a.startedAt) })
   },

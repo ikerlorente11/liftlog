@@ -2,6 +2,23 @@
 
 Formato: versión (versionCode) — fecha.
 
+## 1.3.0 OTA — 2026-12-02 (canal production, runtime 1.3.0)
+OTA publicada el 2/12 (grupo 9cb4fc50). Probado antes en el dev client (editar horas y MÁX en el
+editor de rutinas).
+
+- **Editar fecha y horas de un entreno terminado** (petición del 2/12: el entreno de skills del
+  28/11 se quedó abierto hasta el lunes y marcaba 2545′ sin poder corregirlo). En «Editar
+  entreno» hay tres casillas: FECHA (mueve el entreno entero), INICIO y FIN (recalculan la
+  duración; un fin anterior al inicio cuenta como del día siguiente). El detalle muestra ahora
+  el rango «09:11–10:30». Lógica en `src/lib/retime.ts`, con tests.
+- **Series a máximas repeticiones (MÁX)** (petición del 2/12, para el método Bilbo). En el menú de
+  tipo de serie, «Serie a máximas reps (MÁX)» = serie al fallo sin reps objetivo. En la rutina y
+  en el entreno se ve «MÁX» en la casilla de reps; no se puede marcar como hecha sin apuntar las
+  reps (antes se habría guardado un 0). Al terminar, «Actualizar rutina» conserva el MÁX y solo
+  ofrece subir el peso. `isMaxSet` en `src/lib/stats.ts`.
+- **Ejercicios marcador sin récords**: un ejercicio personalizado con `category: 'marker'` (el
+  nuevo «Rodilla: peor dolor de la semana (0-10)») no marca PR cuando el valor sube.
+
 ## 1.3.0 OTA — 2026-11-16 (canal production, runtime 1.3.0)
 OTA publicada el 16/11 (grupo 75dc3713, commit 0ee3d1d). Comprobada en el móvil: la sección
 muestra 1.3.0 (5), la OTA del 16/11 con identificador 75dc3713 (el del grupo) y «Estás al día».

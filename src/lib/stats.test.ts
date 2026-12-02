@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeRecords, estimate1RM, fmtSet, markPRs, workoutVolume } from './stats'
+import { computeRecords, estimate1RM, fmtSet, isMaxSet, markPRs, workoutVolume } from './stats'
 import { fmtClock, fmtDuration, parseClock, startOfWeek } from './format'
 import type { SetData, Workout } from '../types'
 
@@ -68,5 +68,22 @@ describe('formato', () => {
     const wed = new Date(2026, 7, 19, 15).getTime() // miércoles 19 ago 2026
     expect(new Date(startOfWeek(wed)).getDate()).toBe(17)
     expect(new Date(startOfWeek(wed, false)).getDate()).toBe(16)
+  })
+})
+
+describe('series MÁX (al fallo sin reps objetivo)', () => {
+  const kg = { weightUnit: 'kg', distanceUnit: 'km' } as const
+  it('solo es MÁX una serie al fallo sin reps', () => {
+    expect(isMaxSet(set({ type: 'failure', reps: null }))).toBe(true)
+    expect(isMaxSet(set({ type: 'failure', reps: 12 }))).toBe(false)
+    expect(isMaxSet(set({ type: 'normal', reps: null }))).toBe(false)
+  })
+  it('se muestra como MÁX', () => {
+    expect(fmtSet(set({ type: 'failure', weightKg: 50, reps: null }), 'weight_reps', kg)).toBe('50 kg × MÁX')
+    expect(fmtSet(set({ type: 'failure', weightKg: 50, reps: 31 }), 'weight_reps', kg)).toBe('50 kg × 31')
+  })
+  it('un marcador no da récords', () => {
+    const w = workout(2, 'knee_pain_week', [set({ reps: 6 })])
+    expect(markPRs(w, [workout(1, 'knee_pain_week', [set({ reps: 2 })])], () => 'reps_only', (id) => id === 'knee_pain_week')).toBe(0)
   })
 })

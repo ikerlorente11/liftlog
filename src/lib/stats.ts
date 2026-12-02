@@ -27,6 +27,12 @@ export function completedSets(w: { exercises: ExerciseEntry[] }): number {
   return w.exercises.reduce((acc, e) => acc + e.sets.filter((s) => s.completed).length, 0)
 }
 
+/** Serie a máximas repeticiones (AMRAP): serie al fallo sin reps objetivo.
+ *  En la rutina se ve "MÁX"; en el entreno apuntas las que salgan. */
+export function isMaxSet(set: Pick<SetData, 'type' | 'reps'>): boolean {
+  return set.type === 'failure' && set.reps == null
+}
+
 export function isSetFilled(set: SetData, type: ExerciseType): boolean {
   switch (type) {
     case 'weight_reps':
@@ -48,17 +54,17 @@ export function isSetFilled(set: SetData, type: ExerciseType): boolean {
 /** Texto compacto de una serie: "72,5 kg × 5", "+10 kg × 6", "12 reps", "1:30", "1,2 km · 28:00" */
 export function fmtSet(set: SetData, type: ExerciseType, settings: Pick<Settings, 'weightUnit' | 'distanceUnit'>): string {
   const w = set.weightKg
-  const r = set.reps
+  const r: number | string = isMaxSet(set) ? 'MÁX' : set.reps ?? 0
   switch (type) {
     case 'weight_reps':
-      return `${fmtWeight(w ?? 0, settings.weightUnit)} × ${r ?? 0}`
+      return `${fmtWeight(w ?? 0, settings.weightUnit)} × ${r}`
     case 'weighted_bodyweight':
-      return w ? `+${fmtWeight(w, settings.weightUnit)} × ${r ?? 0}` : `${r ?? 0} reps`
+      return w ? `+${fmtWeight(w, settings.weightUnit)} × ${r}` : `${r} reps`
     case 'assisted_bodyweight':
-      return w ? `-${fmtWeight(w, settings.weightUnit)} × ${r ?? 0}` : `${r ?? 0} reps`
+      return w ? `-${fmtWeight(w, settings.weightUnit)} × ${r}` : `${r} reps`
     case 'bodyweight_reps':
     case 'reps_only':
-      return `${r ?? 0} reps`
+      return `${r} reps`
     case 'duration':
       return fmtClock(set.durationS ?? 0)
     case 'distance_duration': {
@@ -173,10 +179,13 @@ export function computeRecords(workouts: Workout[], exerciseId: string, type: Ex
  * (peso máximo, 1RM estimado o volumen de serie; reps/tiempo/distancia según tipo).
  * Devuelve el número de PRs.
  */
-export function markPRs(workout: Workout, previous: Workout[], typeOf: (id: string) => ExerciseType): number {
+/** `isMarker`: ejercicios que son un registro y no un entrenamiento (categoría
+ *  'marker', p. ej. el dolor de rodilla 0-10): un valor más alto no es un récord. */
+export function markPRs(workout: Workout, previous: Workout[], typeOf: (id: string) => ExerciseType, isMarker: (id: string) => boolean = () => false): number {
   let count = 0
   const cache = new Map<string, ExerciseRecords>()
   for (const e of workout.exercises) {
+    if (isMarker(e.exerciseId)) { for (const s of e.sets) s.isPr = false; continue }
     const type = typeOf(e.exerciseId)
     if (!cache.has(e.exerciseId)) cache.set(e.exerciseId, computeRecords(previous, e.exerciseId, type))
     const rec = cache.get(e.exerciseId)!

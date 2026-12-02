@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics'
 import { fmtClock, fmtDuration, fmtNum, fromDisplayDistance, fromDisplayWeight, parseClock, toDisplayDistance, toDisplayWeight } from '../lib/format'
 import { columnsFor, SET_TYPE_SHORT } from '../lib/labels'
 import { matchPreviousSets } from '../lib/previousSets'
-import { fmtPrev } from '../lib/stats'
+import { fmtPrev, isMaxSet } from '../lib/stats'
 import { useColors } from '../theme'
 import type { Exercise, ExerciseEntry, SetData, SetType, Settings } from '../types'
 import { ExerciseThumb } from '../ui/ExerciseImage'
@@ -109,7 +109,7 @@ function SetRow({ set, index, exType, mode, settings, prev, entryId, setTimer, o
       case 'weight':
         return <NumInput key={key} kind="decimal" placeholder={ph} value={set.weightKg == null ? null : toDisplayWeight(set.weightKg, settings.weightUnit)} onCommit={(v) => onUpdate({ weightKg: v == null ? null : fromDisplayWeight(v, settings.weightUnit) })} />
       case 'reps':
-        return <NumInput key={key} kind="int" placeholder={ph} value={set.reps} onCommit={(v) => onUpdate({ reps: v })} />
+        return <NumInput key={key} kind="int" placeholder={isMaxSet(set) ? 'MÁX' : ph} value={set.reps} onCommit={(v) => onUpdate({ reps: v })} style={isMaxSet(set) ? { borderWidth: 1, borderColor: c.danger } : undefined} />
       case 'distance':
         return <NumInput key={key} kind="decimal" placeholder={ph} value={set.distanceM == null ? null : toDisplayDistance(set.distanceM, settings.distanceUnit)} onCommit={(v) => onUpdate({ distanceM: v == null ? null : fromDisplayDistance(v, settings.distanceUnit) })} />
       case 'duration': {
@@ -168,6 +168,7 @@ function SetRow({ set, index, exType, mode, settings, prev, entryId, setTimer, o
           { label: 'Serie normal', icon: 'ellipse-outline', onPress: () => onType('normal') },
           { label: 'Drop set', icon: 'arrow-down-circle-outline', onPress: () => onType('dropset') },
           { label: 'Serie al fallo', icon: 'flash-outline', onPress: () => onType('failure') },
+          ...(cols.some((col) => col.key === 'reps') ? [{ label: 'Serie a máximas reps (MÁX)', icon: 'infinite-outline' as const, onPress: () => { onType('failure'); onUpdate({ reps: null }) } }] : []),
           { label: 'Eliminar serie', icon: 'trash-outline', destructive: true, onPress: onRemove },
         ]}
       />

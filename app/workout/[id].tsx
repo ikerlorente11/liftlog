@@ -1,11 +1,13 @@
 // Detalle de un entreno guardado (y edición: título, notas, series).
+import DateTimePicker from '@react-native-community/datetimepicker'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { EntryEditor } from '../../src/components/EntryEditor'
 import { ExercisePicker } from '../../src/components/ExercisePicker'
 import { usePreviousSets, useSupersetIndex } from '../../src/components/useEntryHelpers'
-import { fmtDateLong, fmtDuration, fmtWeight, uid } from '../../src/lib/format'
+import { fmtDateLong, fmtDateShort, fmtDuration, fmtTime, fmtWeight, uid } from '../../src/lib/format'
+import { retime, type RetimeField } from '../../src/lib/retime'
 import { completedSets, countPRs, fmtSet, workoutVolume } from '../../src/lib/stats'
 import { useData } from '../../src/store/dataStore'
 import { useSettings } from '../../src/store/settingsStore'
@@ -29,6 +31,7 @@ export default function WorkoutDetail() {
   const [picker, setPicker] = useState<{ mode: 'multi' | 'single'; entryId?: string } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [timePicker, setTimePicker] = useState<RetimeField | null>(null)
   const prevSets = usePreviousSets(workouts, stored?.routineId, id)
 
   const workout = editing ? (draft ?? stored) : stored
@@ -63,7 +66,32 @@ export default function WorkoutDetail() {
           ) : (
             <Text style={{ color: c.text, fontSize: 20, fontWeight: '800' }}>{workout.title}</Text>
           )}
-          <Text style={{ color: c.textMuted, fontSize: 13 }}>{fmtDateLong(workout.startedAt)}</Text>
+          {editing ? (
+            <View style={styles.timeRow}>
+              <TimeChip label="Fecha" value={fmtDateShort(workout.startedAt)} onPress={() => setTimePicker('date')} />
+              <TimeChip label="Inicio" value={fmtTime(workout.startedAt)} onPress={() => setTimePicker('start')} />
+              <TimeChip label="Fin" value={fmtTime(workout.endedAt)} onPress={() => setTimePicker('end')} />
+            </View>
+          ) : (
+            <Text style={{ color: c.textMuted, fontSize: 13 }}>{fmtDateLong(workout.startedAt)} · {fmtTime(workout.startedAt)}–{fmtTime(workout.endedAt)}</Text>
+          )}
+          {/* Selector del sistema (diálogo propio en Android). Cambiar la fecha
+              mueve el entreno entero; cambiar inicio o fin recalcula la duración. */}
+          {editing && timePicker ? (
+            <DateTimePicker
+              value={new Date(timePicker === 'end' ? workout.endedAt : workout.startedAt)}
+              mode={timePicker === 'date' ? 'date' : 'time'}
+              is24Hour
+              display="default"
+              maximumDate={timePicker === 'date' ? new Date() : undefined}
+              onChange={(event, selected) => {
+                const which = timePicker
+                setTimePicker(null)
+                if (event.type !== 'set' || !selected) return
+                mutate((w) => Object.assign(w, retime(w, which, selected)))
+              }}
+            />
+          ) : null}
           {editing ? (
             <TextInput value={workout.notes} onChangeText={(t) => mutate((w) => { w.notes = t })} placeholder="Notas" placeholderTextColor={c.textFaint} multiline style={[styles.notesInput, { color: c.text, backgroundColor: c.input }]} />
           ) : workout.notes ? <Text style={{ color: c.textMuted }}>{workout.notes}</Text> : null}
@@ -160,6 +188,16 @@ export default function WorkoutDetail() {
   )
 }
 
+function TimeChip({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
+  const c = useColors()
+  return (
+    <Pressable onPress={onPress} style={[styles.timeChip, { backgroundColor: c.input }]}>
+      <Text style={{ color: c.textMuted, fontSize: 11, fontWeight: '700' }}>{label.toUpperCase()}</Text>
+      <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>{value}</Text>
+    </Pressable>
+  )
+}
+
 function Stat({ label, value }: { label: string; value: string }) {
   const c = useColors()
   return (
@@ -174,6 +212,8 @@ const styles = StyleSheet.create({
   titleInput: { fontSize: 18, fontWeight: '700', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
   notesInput: { fontSize: 14, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, minHeight: 60, textAlignVertical: 'top' },
   stats: { flexDirection: 'row', marginTop: 6 },
+  timeRow: { flexDirection: 'row', gap: 8 },
+  timeChip: { flex: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, gap: 2 },
   setHead: { flexDirection: 'row', marginTop: 4 },
   setHeadText: { fontSize: 11, fontWeight: '700' },
   setRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },

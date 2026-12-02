@@ -6,7 +6,7 @@ import { ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fmtDateLong, fmtDuration, fmtNum, fmtWeight, fromDisplayWeight, toDisplayWeight, uid } from '../../src/lib/format'
 import { effectiveTargets } from '../../src/lib/program'
-import { bestSet, completedSets, countPRs, fmtSet, workoutVolume } from '../../src/lib/stats'
+import { bestSet, completedSets, countPRs, fmtSet, isMaxSet, workoutVolume } from '../../src/lib/stats'
 import { useData } from '../../src/store/dataStore'
 import { useSettings } from '../../src/store/settingsStore'
 import { useWorkout } from '../../src/store/workoutStore'
@@ -94,14 +94,19 @@ function applyWorkoutToRoutine(workout: Workout, routine: Routine, typeOf: (id: 
     }
     handled.add(re.id)
     const routineWork = working(re.sets)
-    const differs = routineWork.length !== todayWork.length || routineWork.some((s, i) => !sameValues(s, todayWork[i]))
+    // Una serie MÁX de la rutina sigue siendo MÁX: de hoy se guarda el peso, no las reps.
+    const work = todayWork.map((s, i) => {
+      const rs = routineWork[i]
+      const next = { ...cloneSet(s), id: rs?.id ?? uid() }
+      return rs && isMaxSet(rs) ? { ...next, type: rs.type, reps: null } : next
+    })
+    const differs = routineWork.length !== work.length || routineWork.some((s, i) => !sameValues(s, work[i]))
     if (!differs || !todayWork.length) { nextEntries.push(re); continue }
     // Calentamientos: los de hoy si los has apuntado; si no, los de la rutina.
     const todayWarm = we.sets.filter((s) => s.type === 'warmup')
     const warm = todayWarm.length ? todayWarm.map(cloneSet) : re.sets.filter((s) => s.type === 'warmup')
-    const work = todayWork.map((s, i) => ({ ...cloneSet(s), id: routineWork[i]?.id ?? uid() }))
     nextEntries.push({ ...re, sets: [...warm, ...work] })
-    changes.push({ name: nameOf(we.exerciseId), before: summarizeSets(re.sets, t, settings), after: summarizeSets(we.sets, t, settings), kind: 'changed' })
+    changes.push({ name: nameOf(we.exerciseId), before: summarizeSets(re.sets, t, settings), after: summarizeSets([...warm, ...work], t, settings), kind: 'changed' })
   }
   // Un ejercicio de la rutina que hoy no has hecho se mantiene: saltarlo un día
   // no lo borra del plan (para quitarlo, edita la rutina).
