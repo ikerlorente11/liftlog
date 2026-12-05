@@ -8,24 +8,21 @@
       "developmentClient": true,
       "distribution": "internal",
       "android": {
-        "buildType": "apk",
-        "credentialsSource": "local"
+        "buildType": "apk"
       },
       "channel": "development"
     },
     "preview": {
       "distribution": "internal",
       "android": {
-        "buildType": "apk",
-        "credentialsSource": "local"
+        "buildType": "apk"
       },
       "channel": "preview"
     },
     "production": {
       "distribution": "store",
       "android": {
-        "buildType": "app-bundle",
-        "credentialsSource": "local"
+        "buildType": "app-bundle"
       },
       "channel": "production"
     },
@@ -42,8 +39,13 @@
     "production": {
       "android": {
         "track": "internal",
-        "releaseStatus": "completed",
-        "serviceAccountKeyPath": "./credentials/play-service-account.json"
+        "releaseStatus": "completed"
+      }
+    },
+    "closed": {
+      "android": {
+        "track": "alpha",
+        "releaseStatus": "completed"
       }
     }
   }
