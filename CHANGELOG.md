@@ -2,6 +2,13 @@
 
 Formato: versión (versionCode) — fecha.
 
+## 1.3.1 (6) — 2026-12-07
+Build nativa para la prueba cerrada de Google Play (pista alpha), firmada con la clave de subida nueva
+(guardada en EAS). Recoge en una versión de Play todo lo publicado por OTA sobre la 1.3.0: editar fecha
+y horas de un entreno, series MÁX, ejercicios marcador sin récords, Ajustes → Acerca de y la columna
+ANTERIOR que empareja calentamientos y series efectivas por tipo. Runtime 1.3.1: las OTA siguientes van
+a este runtime.
+
 ## 1.3.0 OTA — 2026-12-02 (canal production, runtime 1.3.0)
 OTA publicada el 2/12 (grupo 9cb4fc50). Probado antes en el dev client (editar horas y MÁX en el
 editor de rutinas).
