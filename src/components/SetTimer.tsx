@@ -4,7 +4,6 @@
 // al terminar, marcando la serie como hecha y arrancando el descanso; si no lo tiene
 // funciona como cronómetro y guarda el tiempo al pararlo.
 import * as Haptics from 'expo-haptics'
-import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { fmtClock } from '../lib/format'
 import { buzzTimerEnd } from '../lib/notifications'
@@ -13,20 +12,16 @@ import { useWorkout } from '../store/workoutStore'
 import type { SetTimer } from '../store/workoutStore'
 import { useColors } from '../theme'
 import { Icon } from '../ui/primitives'
+import { CountdownProgress, useSecondTick } from './CountdownProgress'
 
 /** Tipos de ejercicio con columna TIEMPO: son los que llevan temporizador. */
 export function isTimedType(type: string): boolean {
   return type === 'duration' || type === 'distance_duration' || type === 'weight_duration'
 }
 
-/** Re-render cada 250 ms mientras haya temporizador de serie. */
-function useTick(active: boolean) {
-  const [, tick] = useState(0)
-  useEffect(() => {
-    if (!active) return
-    const t = setInterval(() => tick((x) => x + 1), 250)
-    return () => clearInterval(t)
-  }, [active])
+/** Re-render en cada cambio de segundo mientras haya temporizador de serie. */
+function useTick(t: SetTimer | null) {
+  useSecondTick(t ? (t.endsAt ?? t.startedAt) : null)
 }
 
 export interface SetTimerView {
@@ -45,14 +40,14 @@ function view(t: SetTimer): SetTimerView {
 /** Estado del temporizador de serie, sin efectos. */
 export function useSetTimer(): SetTimerView | null {
   const t = useWorkout((s) => s.setTimer)
-  useTick(!!t)
+  useTick(t)
   return t ? view(t) : null
 }
 
 /** Igual, pero solo re-renderiza si el temporizador es el de esa serie. */
 function useSetTimerFor(entryId: string, setId: string): SetTimerView | null {
   const t = useWorkout((s) => (s.setTimer && s.setTimer.entryId === entryId && s.setTimer.setId === setId ? s.setTimer : null))
-  useTick(!!t)
+  useTick(t)
   return t ? view(t) : null
 }
 
@@ -119,10 +114,9 @@ export function SetTimerBar() {
   const defaultRest = useSettings((s) => s.settings.defaultRestSeconds)
   if (!v) return null
   const countdown = v.remaining != null
-  const pct = countdown && v.timer.totalS > 0 ? Math.min(1, Math.max(0, (v.remaining as number) / v.timer.totalS)) : 0
   return (
     <View style={[styles.bar, { backgroundColor: c.card, borderTopColor: c.border }]}>
-      <View style={[styles.progress, { backgroundColor: c.success, width: `${pct * 100}%` }]} />
+      {countdown ? <CountdownProgress endsAt={v.timer.endsAt as number} totalS={v.timer.totalS} color={c.success} /> : null}
       {countdown ? (
         <Pressable onPress={() => adjust(-15)} style={[styles.side, { backgroundColor: c.cardAlt }]}><Text style={[styles.sideText, { color: c.text }]}>-15</Text></Pressable>
       ) : null}
@@ -143,7 +137,6 @@ const styles = StyleSheet.create({
   btn: { width: 34, height: 34, minWidth: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   btnTime: { fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  progress: { position: 'absolute', left: 0, top: 0, height: 3 },
   side: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
   sideText: { fontWeight: '700' },
   center: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
