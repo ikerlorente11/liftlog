@@ -2,6 +2,13 @@
 
 Formato: versión (versionCode) — fecha.
 
+## 1.3.1 OTA — 2026-12-17 (canal production, runtimes 1.3.1 y 1.3.0)
+- **Temporizadores fluidos** (aviso del 17/12: «el temporizador de descansos va a saltos»). La línea de
+  progreso del descanso y de las series de tiempo baja continua (Reanimated, en el hilo de UI) en vez
+  de a saltos de un segundo; ±15 s la recoloca. El número cambia justo al pasar cada segundo (antes,
+  intervalo de 250 ms con desfase variable). `src/components/CountdownProgress.tsx`.
+- Se publica también para el runtime 1.3.0 (la 1.3.1 nativa solo cambió el número de versión).
+
 ## 1.3.1 (6) — 2026-12-07
 Build nativa para la prueba cerrada de Google Play (pista alpha), firmada con la clave de subida nueva
 (guardada en EAS). Recoge en una versión de Play todo lo publicado por OTA sobre la 1.3.0: editar fecha
